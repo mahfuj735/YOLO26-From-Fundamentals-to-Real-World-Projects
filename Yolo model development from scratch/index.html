@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLO2026 Architecture Simulation — Interactive 3D &amp; 23-Layer Studio</title>
+    <meta name="description" content="A comprehensive, interactive 3D simulation and animation studio for Ultralytics YOLO2026 architecture covering Layers 0 to 23, C3k2, C2PSA Attention, and DFL-Free NMS-Free detection.">
+    <meta property="og:title" content="YOLO2026 Architecture Simulation — Interactive 3D Studio">
+    <meta property="og:description" content="Explore how YOLO26 works end-to-end: 3D Architecture Cinema, Live Feature Map Inspector, C3k2, C2PSA Attention, SPPF, and DFL-Free/NMS-Free Detection. Upload any photo to test live in your browser.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://mahfuj735.github.io/YOLO26-From-Fundamentals-to-Real-World-Projects/Yolo%20model%20development%20from%20scratch/">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#0284c7">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Arial,sans-serif' font-weight='900' font-size='22'%3EY26%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css?v=2026_live_v1">
+    <!-- MathJax v3 for rendering neural network formulas -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+
+    <!-- Top Navigation / HUD -->
+    <header class="app-header">
+        <div class="brand-section">
+            <div class="logo-badge">YOLO2026</div>
+            <div class="brand-titles">
+                <h1>YOLO2026 Architecture Simulation</h1>
+                <span class="tagline">Official 23-Layer End-to-End Pipeline & Neural Architecture Simulation</span>
+            </div>
+        </div>
+
+        <!-- Mode Switcher Tabs -->
+        <div class="mode-switcher-deck">
+            <button id="tab-cinema-mode" class="mode-tab-btn active-tab">
+                🎬 1. 3D Architecture Cinema (Option 1)
+            </button>
+            <button id="tab-inference-mode" class="mode-tab-btn">
+                👁️ 2. 23-Layer Pipeline Inspector
+            </button>
+        </div>
+
+        <div class="header-metrics">
+            <div class="metric-pill">
+                <span class="label">Model Scale</span>
+                <select id="select-scale" class="custom-select">
+                    <option value="n" selected>YOLO26n (Nano - 2.57M)</option>
+                    <option value="s">YOLO26s (Small - 10.0M)</option>
+                    <option value="m">YOLO26m (Medium - 21.9M)</option>
+                    <option value="l">YOLO26l (Large - 26.3M)</option>
+                    <option value="x">YOLO26x (X-Large - 59.0M)</option>
+                </select>
+            </div>
+            <div class="metric-pill">
+                <span class="label">Params</span>
+                <span class="value" id="metric-params">2.57M</span>
+            </div>
+            <div class="metric-pill">
+                <span class="label">FLOPs</span>
+                <span class="value" id="metric-flops">6.1 GFLOPs</span>
+            </div>
+            <div class="metric-pill">
+                <span class="label">T4 TensorRT</span>
+                <span class="value" id="metric-latency">1.7ms</span>
+            </div>
+        </div>
+
+        <div class="quick-deep-dives">
+            <button class="btn-dive-shortcut" onclick="MicroViews.openModal('c3k2')">🔍 C3k2 Block</button>
+            <button class="btn-dive-shortcut" onclick="MicroViews.openModal('c2psa')">👁️ C2PSA Attention</button>
+            <button class="btn-dive-shortcut" onclick="MicroViews.openModal('sppf')">🔺 SPPF Pooling</button>
+            <button class="btn-dive-shortcut highlight-dfl" onclick="MicroViews.openModal('head')">🎯 DFL-Free Head</button>
+            <button id="btn-scale-matrix" class="btn-dive-shortcut highlight-scale" title="Compare all 5 YOLO2026 Model Scales side-by-side!">⚖️ Compare Scales (n/s/m/l/x)</button>
+        </div>
+    </header>
+
+    <!-- Dynamic Model Scale Impact Banner (Animated on Scale Change) -->
+    <aside id="scale-impact-banner" class="scale-impact-banner" style="display: none;">
+        <div class="scale-banner-content">
+            <div class="banner-title-col">
+                <span class="banner-tag">⚡ ARCHITECTURAL TRANSFORMATION</span>
+                <h3 id="banner-scale-title">Model Scale Switched: YOLO26n ➔ YOLO26m</h3>
+                <p id="banner-scale-desc">Tensor channels and FLOPs dynamically adjusted across the network.</p>
+            </div>
+            <div class="banner-metrics-grid">
+                <div class="b-metric">
+                    <span class="b-lbl">Depth Factor</span>
+                    <span class="b-val" id="banner-val-depth">0.50 ➔ 1.00 (2× C3k2 Depth)</span>
+                </div>
+                <div class="b-metric">
+                    <span class="b-lbl">Width Factor</span>
+                    <span class="b-val" id="banner-val-width">0.25 ➔ 1.00 (4× Tensor Channels)</span>
+                </div>
+                <div class="b-metric">
+                    <span class="b-lbl">Compute FLOPs</span>
+                    <span class="b-val" id="banner-val-flops">6.1G ➔ 75.4 GFLOPs</span>
+                </div>
+                <div class="b-metric">
+                    <span class="b-lbl">Inference Speed</span>
+                    <span class="b-val" id="banner-val-speed">1.7ms (588 FPS) ➔ 5.1ms (196 FPS)</span>
+                </div>
+                <div class="b-metric highlight-best">
+                    <span class="b-lbl">Target Deployment</span>
+                    <span class="b-val" id="banner-val-use">Autonomous Vehicles & Workstation Servers</span>
+                </div>
+            </div>
+            <button id="banner-close-btn" class="banner-close" title="Dismiss">&times;</button>
+        </div>
+    </aside>
+
+    <!-- =========================================================================
+         VIEW 0: 2.5D/3D CINEMATIC ARCHITECTURE MOVIE (OPTION 1)
+         Direct blueprint of internal part highlighted.png & yolo enhanced architecture.png
+         ========================================================================= -->
+    <div id="cinema-mode-view">
+        <!-- Cinema Deck Controls -->
+        <section class="control-deck cinema-control-deck">
+            <div class="controls-left">
+                <button id="cinema-btn-play" class="btn btn-primary" style="font-size: 13px; padding: 9px 18px;">
+                    ⏸️ Pause Cinema
+                </button>
+                <button id="cinema-btn-prev" class="btn">⏮️ Prev</button>
+                <button id="cinema-btn-next" class="btn">Next ⏭️</button>
+                <button id="cinema-btn-reset" class="btn">🔄 Reset</button>
+                <label for="cinema-input-image" class="btn btn-upload" title="Upload any photo to watch YOLO26 detect it in the cinema!">
+                    📁 Upload Photo
+                </label>
+                <input type="file" id="cinema-input-image" accept="image/*" style="display: none;">
+            </div>
+
+            <div class="controls-center">
+                <div class="timeline-track">
+                    <span class="label">Timeline:</span>
+                    <input type="range" id="cinema-progress-slider" class="slider" min="0" max="1" step="0.002" value="0">
+                    <span id="cinema-step-counter" class="step-badge">Movie Playing</span>
+                </div>
+            </div>
+
+            <div class="controls-right">
+                <div class="cinema-phase-pills">
+                    <button class="phase-btn" data-jump="0.10">🟣 Backbone (P1-P5)</button>
+                    <button class="phase-btn" data-jump="0.35">⚡ Routing (P3,P4,P5)</button>
+                    <button class="phase-btn" data-jump="0.60">🟠 Neck (Top-Down)</button>
+                    <button class="phase-btn" data-jump="0.82">🟣 PAN (Bottom-Up)</button>
+                    <button class="phase-btn" data-jump="0.92">🟢 Detect & Lock</button>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <label for="cinema-speed-select" class="label" style="font-size: 11px; color: var(--text-muted);">Speed:</label>
+                    <select id="cinema-speed-select" class="custom-select">
+                        <option value="0.25">0.25x (Super Slow)</option>
+                        <option value="0.5">0.5x (Slow)</option>
+                        <option value="1.0" selected>1.0x (Normal)</option>
+                        <option value="1.5">1.5x (Fast)</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Cinema Stage Canvas Viewport -->
+        <main class="cinema-stage-container">
+            <canvas id="cinema-stage-canvas" width="1135" height="840"></canvas>
+        </main>
+
+        <!-- =========================================================================
+             LIVE STATE IMAGE TRANSFORMATION INSPECTOR
+             Directly shows students what the image / feature map looks like at each state!
+             ========================================================================= -->
+        <section class="state-transform-studio">
+            <div class="state-studio-header">
+                <div class="header-left">
+                    <div class="status-indicator">
+                        <span class="live-dot"></span>
+                        <span class="live-pill">LIVE STATE IMAGE INSPECTOR</span>
+                    </div>
+                    <h2 id="active-state-title">State 3: P3 Feature Map Tensor (32 × 32 × 256)</h2>
+                    <p id="active-state-desc">Showing how the neural network transforms the dog image into part-level neural activations.</p>
+                </div>
+                <div class="header-controls">
+                    <button class="btn btn-sm" id="btn-state-prev">◀ Prev State</button>
+                    <button class="btn btn-sm" id="btn-state-next">Next State ▶</button>
+                    <div class="state-option-group">
+                        <label for="state-colormap-select" class="label" style="font-size: 11px;">Colormap:</label>
+                        <select id="state-colormap-select" class="custom-select">
+                            <option value="turbo" selected>🔥 Turbo Heatmap</option>
+                            <option value="plasma">🟣 Plasma / Cyber</option>
+                            <option value="viridis">🟢 Viridis Neural</option>
+                            <option value="grayscale">⚪ Grayscale Intensity</option>
+                        </select>
+                    </div>
+                    <label class="texture-toggle-label" title="Render real feature map textures directly on the 3D isometric cubes!">
+                        <input type="checkbox" id="cinema-toggle-textures" checked>
+                        <span>3D Cube Textures</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- The 4-Card Progressive Visual Transformation -->
+            <div class="state-transform-display">
+                <!-- 1. Original Input Image -->
+                <div class="transform-card">
+                    <div class="card-tag">1. Input Image</div>
+                    <div class="img-preview-box">
+                        <canvas id="canvas-state-original" width="160" height="160"></canvas>
+                    </div>
+                    <div class="card-caption">Input 256×256 RGB</div>
+                </div>
+
+                <div class="transform-arrow">➔</div>
+
+                <!-- 2. Active Convolution Kernel / Operation -->
+                <div class="transform-card highlight-kernel">
+                    <div class="card-tag" id="state-op-tag">2. Active Conv Kernel</div>
+                    <div class="img-preview-box kernel-box">
+                        <div id="state-kernel-grid" class="state-kernel-grid">
+                            <!-- Populated dynamically via feature_extractor.js -->
+                        </div>
+                    </div>
+                    <div class="card-caption" id="state-op-caption">Conv 3×3 (s=2) + SiLU</div>
+                </div>
+
+                <div class="transform-arrow">➔</div>
+
+                <!-- 3. Resulting Transformed Feature Map -->
+                <div class="transform-card highlight-feature">
+                    <div class="card-tag">3. Transformed Image (Feature Map)</div>
+                    <div class="img-preview-box">
+                        <canvas id="canvas-state-feature" width="160" height="160"></canvas>
+                        <span class="res-tag" id="state-res-tag">32 × 32</span>
+                    </div>
+                    <div class="card-caption" id="state-feature-caption">Feature Activation Map</div>
+                </div>
+
+                <div class="transform-arrow">➔</div>
+
+                <!-- 4. Channel Slices of Tensor Depth -->
+                <div class="transform-card">
+                    <div class="card-tag">4. Sample Depth Channels</div>
+                    <div class="channel-slices-grid" id="state-channel-slices">
+                        <!-- Populated dynamically -->
+                    </div>
+                    <div class="card-caption">Channels 0 - 3 of Tensor Depth</div>
+                </div>
+            </div>
+
+            <!-- Technical Mechanism Explanation -->
+            <div class="state-explanation-box">
+                <div class="en-expl" id="state-en-expl">
+                    <strong>Technical Mechanism:</strong> Detailed convolutional and attention mechanics for this tensor state.
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Architectural Deep-Dive Cards below Cinema -->
+        <section class="cinema-explainer-grid">
+            <div class="cinema-card">
+                <div class="cinema-card-header">
+                    <span class="badge badge-purple">1. Backbone 3D Tensors</span>
+                    <h3>P1 to P5 Multi-Scale Feature Maps</h3>
+                </div>
+                <p>
+                    Image enters at <strong>256×256×3</strong>. Convolutions progressively reduce spatial size while expanding depth:
+                </p>
+                <ul>
+                    <li><strong style="color: #0284c7;">P1 (128×128×64)</strong>: Pixel edges, sharp gradients, raw texture.</li>
+                    <li><strong style="color: #059669;">P2 (64×64×128)</strong>: Corner junctions, color patches, contours.</li>
+                    <li><strong style="color: #ea580c;">P3 (32×32×256)</strong>: Object sub-parts (dog eyes, nose, collar).</li>
+                    <li><strong style="color: #ca8a04;">P4 (16×16×512)</strong>: Moderate objects (dog head, limbs, cat).</li>
+                    <li><strong style="color: #7c3aed;">P5 (8×8×1024)</strong>: Rich semantic context (entire animal & environment).</li>
+                </ul>
+            </div>
+
+            <div class="cinema-card highlight-gold">
+                <div class="cinema-card-header">
+                    <span class="badge badge-amber">2. The Golden Question</span>
+                    <h3>Why do ONLY P3, P4, P5 enter the Neck?</h3>
+                </div>
+                <p>
+                    In the architecture diagram, <strong>P1 and P2 do not go directly into the Neck</strong>. Why?
+                </p>
+                <ul>
+                    <li><strong>Computational Efficiency:</strong> P1 (128×128) contains 16,384 spatial locations per channel. Processing it in dense detection heads would consume <strong>78% of all FLOPs</strong> while providing negligible semantic value.</li>
+                    <li><strong>Feature Hierarchy:</strong> Object detection requires semantic category information. P1 and P2 only have low-level pixel edges.</li>
+                    <li><strong>Multi-Scale Optimal Triplet:</strong> P3 (32×32), P4 (16×16), and P5 (8×8) span small, medium, and large receptive fields perfectly covering from small objects up to full-screen objects!</li>
+                </ul>
+            </div>
+
+            <div class="cinema-card">
+                <div class="cinema-card-header">
+                    <span class="badge badge-pink">3. Neck Feature Fusion</span>
+                    <h3>FPN (Top-Down) + PAN (Bottom-Up) Mechanics</h3>
+                </div>
+                <p>
+                    The Neck fuses rich semantics with high-resolution coordinates:
+                </p>
+                <ul>
+                    <li><strong>Top-Down (FPN):</strong> P5 is refined by C3k2, <strong>Upsampled ×2</strong> to 16×16, and <strong>Concatenated</strong> with P4. This injects high-level semantics into medium resolution! Then upsampled again to fuse with P3!</li>
+                    <li><strong>Bottom-Up (PAN):</strong> Conv 3×3 (s=2) downsamples spatial features back up and concatenates them, passing precise location coordinates back up to medium and large heads!</li>
+                </ul>
+            </div>
+
+            <div class="cinema-card">
+                <div class="cinema-card-header">
+                    <span class="badge badge-cyan">4. Detect Heads</span>
+                    <h3>DFL-Free & NMS-Free Real-Time Inference</h3>
+                </div>
+                <p>
+                    YOLO26 revolutionizes the detection head:
+                </p>
+                <ul>
+                    <li><strong>DFL-Free:</strong> Removes Distribution Focal Loss 16-bin probabilities. Predicts x, y, w, h coordinates directly, saving memory bandwidth and reducing latency to 1.7ms.</li>
+                    <li><strong>NMS-Free:</strong> Trained using end-to-end one-to-one matching loss. Each object generates only 1 clean bounding box. <strong>Zero Non-Maximum Suppression post-processing required!</strong></li>
+                    <li><strong>Direct Screen Locking:</strong> Target is locked instantly with high confidence!</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+
+    <!-- =========================================================================
+         VIEW 1: INFERENCE ARCHITECTURE PIPELINE MODE (INSPECTOR)
+         ========================================================================= -->
+    <div id="inference-mode-view" style="display: none;">
+        <!-- Interactive Control Deck -->
+        <section class="control-deck">
+            <div class="controls-left">
+                <button id="btn-play" class="btn btn-primary">▶️ Play Simulation</button>
+                <button id="btn-prev" class="btn">⏮️ Prev</button>
+                <button id="btn-next" class="btn">Next ⏭️</button>
+                <button id="btn-reset" class="btn">🔄 Reset</button>
+                <label for="input-custom-image" class="btn btn-upload" title="Upload any photo from your computer!">
+                    📁 Upload Photo
+                </label>
+                <input type="file" id="input-custom-image" accept="image/*" style="display: none;">
+            </div>
+
+            <div class="controls-center">
+                <div class="timeline-track">
+                    <span class="label">Timeline:</span>
+                    <input type="range" id="timeline-slider" class="slider" min="0" max="23" value="0">
+                    <span id="step-counter" class="step-badge">Layer 0 / 23</span>
+                </div>
+            </div>
+
+            <div class="controls-right">
+                <label for="select-speed" class="label" style="font-size: 11px; color: var(--text-muted);">Speed:</label>
+                <select id="select-speed" class="custom-select">
+                    <option value="0.5">0.5x (Slow)</option>
+                    <option value="1.0" selected>1.0x (Normal)</option>
+                    <option value="1.75">1.75x (Fast)</option>
+                </select>
+
+                <label for="select-scene" class="label" style="font-size: 11px; color: var(--text-muted);">Scene:</label>
+                <select id="select-scene" class="custom-select">
+                    <option value="traffic" selected>🚗 Urban Traffic (Self-Driving)</option>
+                    <option value="drone">🚁 Aerial Drone (DOTA OBB)</option>
+                    <option value="indoor">💻 Lab & Classroom AI</option>
+                </select>
+            </div>
+        </section>
+
+        <!-- Main Studio Layout -->
+        <main class="simulator-studio">
+            <!-- Left Column: Pipeline Flow & Live Visualizer Canvases -->
+            <div class="studio-main-column">
+
+                <!-- 1. Pipeline Architecture Flow (23 Official Layers) -->
+                <div class="pipeline-viewport-card">
+                    <div class="card-title-row">
+                        <span class="card-title">🌐 YOLO2026 Official End-to-End Pipeline (Layers 0 to 23)</span>
+                        <span class="card-hint">Click any layer to jump to it, or click 🔍 Deep Dive to see inside!</span>
+                    </div>
+                    <div class="pipeline-graph" id="pipeline-graph">
+                        <!-- Populated dynamically via simulator.js -->
+                    </div>
+                </div>
+
+                <!-- 2. Triplet Canvases: Input Image, Active Feature Map, Detection Output -->
+                <div class="canvases-triplet">
+                    <!-- View 1: Input Scene Feed -->
+                    <div class="canvas-card">
+                        <div class="view-header">
+                            <span class="v-title">1. Input Tensor Stream</span>
+                            <span class="v-badge">640×640×3</span>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="sample-image-canvas" width="640" height="640"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- View 2: Feature Map Activations -->
+                    <div class="canvas-card">
+                        <div class="view-header">
+                            <span class="v-title">2. Active Feature Map</span>
+                            <span class="v-badge" id="feat-map-badge">Dynamic Stride</span>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="feature-map-canvas" width="640" height="640"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- View 3: Final Detection Output -->
+                    <div class="canvas-card">
+                        <div class="view-header">
+                            <span class="v-title">3. Real-Time Detections</span>
+                            <span class="v-badge" style="color: var(--neon-green); border-color: var(--neon-green);">NMS-Free Output</span>
+                        </div>
+                        <div class="canvas-wrapper">
+                            <canvas id="detection-canvas" width="640" height="640"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Inspector Deck & Formulas -->
+            <aside class="studio-side-column">
+                <div class="inspector-card">
+                    <div class="layer-meta-header">
+                        <div class="layer-title-box">
+                            <h3 id="inspect-layer-name">Layer 0: Conv P1/2</h3>
+                            <span class="stage-sub" id="inspect-stage">Backbone</span>
+                        </div>
+                        <span class="badge-layer-type" id="inspect-badge-type">Conv</span>
+                    </div>
+
+                    <!-- Tensor Dimensions Box -->
+                    <div class="tensor-shapes-box">
+                        <div class="shape-col">
+                            <span class="s-label">Input Tensor</span>
+                            <span class="s-val" id="inspect-in-shape">[3, 640, 640]</span>
+                        </div>
+                        <span class="shape-arrow">➔</span>
+                        <div class="shape-col">
+                            <span class="s-label">Output Tensor</span>
+                            <span class="s-val" id="inspect-out-shape">[64, 320, 320]</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-line" style="font-size: 11px; padding: 0 4px;">
+                        <span class="k" style="color: var(--text-muted);">Spatial Stride:</span>
+                        <span class="v" id="inspect-stride" style="color: var(--neon-cyan); font-family: var(--font-mono);">Stride: 2</span>
+                    </div>
+
+                    <!-- Mathematical Formula -->
+                    <div class="formula-card">
+                        <div class="f-label">📐 Mathematical Formulation</div>
+                        <div class="f-code" id="inspect-formula">Y = SiLU(BatchNorm2d(Conv2d(X, W, k=3, s=2)))</div>
+                    </div>
+
+                    <!-- Deep Dive Button (conditional) -->
+                    <button id="btn-inspect-deep-dive" class="btn btn-block-action" style="display: none;">
+                        ⚡ Open Micro-Architecture View
+                    </button>
+
+                    <!-- English Explanation -->
+                    <div class="explanation-section">
+                        <div class="explanation-block">
+                            <span class="e-lang">Technical Working Mechanism</span>
+                            <p class="e-text" id="inspect-desc-en">Initial spatial downsampling & low-level visual feature extraction.</p>
+                        </div>
+                    </div>
+
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Micro-Architecture Deep-Dive Modal -->
+    <div class="modal-backdrop" id="micro-modal">
+        <div class="modal-window">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <h2 id="modal-title">Micro-Architecture Deep Dive</h2>
+                    <p class="modal-sub" id="modal-subtitle">Detailed sub-block tensor transformation and operations</p>
+                </div>
+                <button class="modal-close" id="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Populated dynamically via micro_views.js -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Model Scale Comparison Matrix Modal -->
+    <div class="modal-backdrop" id="scale-matrix-modal">
+        <div class="modal-window scale-matrix-window">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <h2>⚖️ YOLO2026 Model Scale Comparison Matrix</h2>
+                    <p class="modal-sub">Comprehensive architectural breakdown of depth, tensor width, FLOPs, and real-time deployment targets across n, s, m, l, and x variants.</p>
+                </div>
+                <button class="modal-close" id="scale-matrix-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="scale-matrix-table-wrapper">
+                    <table class="scale-matrix-table">
+                        <thead>
+                            <tr>
+                                <th>Scale</th>
+                                <th>Params</th>
+                                <th>FLOPs</th>
+                                <th>T4 Latency</th>
+                                <th>FPS</th>
+                                <th>COCO mAP</th>
+                                <th>Depth × Width</th>
+                                <th>Ideal Deployment Hardware</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="scale-row" data-scale="n">
+                                <td><span class="badge-scale scale-n">YOLO26n</span> <strong>Nano</strong></td>
+                                <td>2.57M</td>
+                                <td>6.1 GFLOPs</td>
+                                <td>1.7ms</td>
+                                <td><span class="tag-speed high">588 FPS</span></td>
+                                <td>39.5%</td>
+                                <td>0.50 × 0.25</td>
+                                <td>Raspberry Pi, Drones, Microcontrollers (ESP32), Ultra-fast Edge IoT</td>
+                            </tr>
+                            <tr class="scale-row" data-scale="s">
+                                <td><span class="badge-scale scale-s">YOLO26s</span> <strong>Small</strong></td>
+                                <td>10.01M</td>
+                                <td>22.8 GFLOPs</td>
+                                <td>2.4ms</td>
+                                <td><span class="tag-speed high">416 FPS</span></td>
+                                <td>46.2%</td>
+                                <td>0.50 × 0.50</td>
+                                <td>Mobile Devices (iOS CoreML / Android NPU), Robotics, Bodycams</td>
+                            </tr>
+                            <tr class="scale-row" data-scale="m">
+                                <td><span class="badge-scale scale-m">YOLO26m</span> <strong>Medium</strong></td>
+                                <td>21.90M</td>
+                                <td>75.4 GFLOPs</td>
+                                <td>5.1ms</td>
+                                <td><span class="tag-speed mid">196 FPS</span></td>
+                                <td>51.8%</td>
+                                <td>0.50 × 1.00</td>
+                                <td>Autonomous Driving Perception, Smart City Cameras, Workstations</td>
+                            </tr>
+                            <tr class="scale-row" data-scale="l">
+                                <td><span class="badge-scale scale-l">YOLO26l</span> <strong>Large</strong></td>
+                                <td>26.30M</td>
+                                <td>93.8 GFLOPs</td>
+                                <td>7.9ms</td>
+                                <td><span class="tag-speed mid">126 FPS</span></td>
+                                <td>53.9%</td>
+                                <td>1.00 × 1.00</td>
+                                <td>Industrial Defect Sorting, High-Res Surveillance, Medical AI</td>
+                            </tr>
+                            <tr class="scale-row" data-scale="x">
+                                <td><span class="badge-scale scale-x">YOLO26x</span> <strong>X-Large</strong></td>
+                                <td>58.99M</td>
+                                <td>209.5 GFLOPs</td>
+                                <td>11.8ms</td>
+                                <td><span class="tag-speed low">85 FPS</span></td>
+                                <td><strong style="color: #7c3aed;">55.4%</strong></td>
+                                <td>1.00 × 1.50</td>
+                                <td>Satellite & DOTA Aerial Mapping, Dense Crowd Counting, Maximum Accuracy</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="scale-explanation-summary">
+                    <div class="scale-expl-card">
+                        <h4>📐 How Depth Multiplier Works ($\text{depth_multiple}$):</h4>
+                        <p>Controls the number of repeat bottleneck blocks inside <strong>C3k2</strong> units: $n = \max(\text{round}(n \times \text{depth_mult}), 1)$. Nano and Small use 1-2 repeats, while Large and X-Large double the repeats to 3-4, dramatically enhancing deep semantic feature abstraction.</p>
+                    </div>
+                    <div class="scale-expl-card">
+                        <h4>📏 How Width Multiplier Works ($\text{width_multiple}$):</h4>
+                        <p>Scales the number of convolutional filter channels across all layers: $C_{out} = \text{make_divisible}(\text{channels} \times \text{width_mult}, 8)$. Higher width expands the capacity of tensor representations, allowing the model to distinguish fine-grained features at the cost of memory bandwidth and FLOPs.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="yolo26_model.js?v=2026_live_v1"></script>
+    <script src="micro_views.js?v=2026_live_v1"></script>
+    <script src="feature_extractor.js?v=2026_live_v1"></script>
+    <script src="cinematic_stage.js?v=2026_live_v1"></script>
+    <script src="simulator.js?v=2026_live_v1"></script>
+
+    <!-- Global Tab Switcher & Cinema Stage Initialization Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabCinema = document.getElementById('tab-cinema-mode');
+            const tabInference = document.getElementById('tab-inference-mode');
+
+            const viewCinema = document.getElementById('cinema-mode-view');
+            const viewInference = document.getElementById('inference-mode-view');
+
+            // Initialize Cinema Stage (Option 1)
+            if (document.getElementById('cinema-stage-canvas')) {
+                window.cinemaStage = new YOLO26CinematicStage('cinema-stage-canvas');
+            }
+
+            // Phase Jump Buttons for Cinema
+            document.querySelectorAll('.phase-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const jumpVal = parseFloat(e.currentTarget.getAttribute('data-jump'));
+                    if (window.cinemaStage) {
+                        window.cinemaStage.progress = jumpVal;
+                        const slider = document.getElementById('cinema-progress-slider');
+                        if (slider) slider.value = jumpVal;
+                    }
+                });
+            });
+
+            function switchTab(activeTab, activeView) {
+                [tabCinema, tabInference].forEach(t => t && t.classList.remove('active-tab'));
+                [viewCinema, viewInference].forEach(v => v && (v.style.display = 'none'));
+
+                activeTab.classList.add('active-tab');
+                activeView.style.display = 'block';
+
+                if (activeTab === tabCinema && window.cinemaStage) {
+                    window.cinemaStage.resize();
+                }
+            }
+
+            if (tabCinema) {
+                tabCinema.addEventListener('click', () => {
+                    switchTab(tabCinema, viewCinema);
+                });
+            }
+
+            if (tabInference) {
+                tabInference.addEventListener('click', () => {
+                    switchTab(tabInference, viewInference);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
