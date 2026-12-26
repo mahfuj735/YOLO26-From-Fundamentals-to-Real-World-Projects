@@ -1,0 +1,39 @@
+# Default Training Hyperparameters for YOLO26 From Scratch
+
+model:
+  config: configs/yolo26.yaml
+  scale: n                 # n | s | m | l | x
+  img_size: 640
+
+training:
+  epochs: 100
+  batch_size: 16
+  amp: true                # automatic mixed precision
+  ema_decay: 0.9999
+  grad_clip_norm: 10.0
+  seed: 42
+
+optimizer:
+  name: MuSGD              # Hybrid Muon (2D weights) + Momentum SGD (1D/bias)
+  lr0: 0.01
+  lrf: 0.01                # final LR = lr0 * lrf (cosine decay)
+  momentum: 0.937
+  weight_decay: 0.0005
+  warmup_epochs: 3.0
+
+loss:
+  box_gain: 7.5            # CIoU box regression loss gain
+  cls_gain: 0.5            # BCE classification loss gain
+  stal_topk_o2m: 10        # One-to-Many top-k candidates per ground truth
+  stal_topk_o2o: 1         # One-to-One top-1 candidate per ground truth
+  progloss_start_o2o: 0.25 # Progressive shift toward One-to-One supervision
+  progloss_end_o2o: 1.0
+
+augmentation:
+  mosaic: 1.0
+  mixup: 0.1
+  hsv_h: 0.015
+  hsv_s: 0.7
+  hsv_v: 0.4
+  fliplr: 0.5
+  close_mosaic_epochs: 10
