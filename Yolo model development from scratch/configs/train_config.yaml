@@ -14,7 +14,7 @@ training:
   seed: 42
 
 optimizer:
-  name: MuSGD              # Hybrid Muon (2D weights) + Momentum SGD (1D/bias)
+  name: MuSGD              # Hybrid Muon (2D/4D weights) + Momentum SGD (1D/bias)
   lr0: 0.01
   lrf: 0.01                # final LR = lr0 * lrf (cosine decay)
   momentum: 0.937
